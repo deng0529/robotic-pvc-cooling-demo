@@ -6,15 +6,77 @@ import streamlit as st
 from control.motion import Task
 
 
+def design_notes():
+    st.markdown("#### 1 · Where do the robot parameters come from?")
+    st.write("The hat means the controller’s nominal value. In this demo we specified the mechanical "
+             "parameters in advance. We used neither experimental robot identification nor machine learning. "
+             "The plant and controller have separate parameter sets with identical values.")
+    st.latex(r"\hat M(q)=M_p(q),\qquad \hat c(q,\dot q)=c_p(q,\dot q),\qquad \hat F=F_p")
+    st.write("The controller calculates the inertia matrix M̂ and velocity-dependent torque vector ĉ from "
+             "link geometry, masses, centres of mass and moments of inertia. F̂ contains the assumed viscous "
+             "friction coefficients. A change in pose changes M̂ even when the physical parameters stay fixed.")
+    st.markdown("**Example** · For a uniform slender link, the moment of inertia about its centre is "
+                "I = mL²/12. A 2 kg link of length 0.50 m gives 0.04167 kg·m², matching the first link in this demo.")
+    st.markdown("**On a real arm**, start with CAD mass properties, measured payload and drive specifications. "
+                "To refine the estimates, record joint motion and torque over varied trajectories. "
+                "Fit the identifiable combinations of inertia and friction parameters by least squares, "
+                "then check predicted torque against measurements on different trajectories.")
+    st.latex(r"\tau_k \approx Y(q_k,\dot q_k,\ddot q_k)\theta,\qquad \hat\theta=\arg\min_\theta\sum_k\|\tau_k-Y_k\theta\|_2^2")
+    st.caption("Y is calculated from measured motion. θ collects the unknown parameter combinations. "
+               "Machine learning could model remaining errors, but this fit does not require it. "
+               "The current comparison does not test changes in payload or friction.")
+
+    st.markdown("#### 2 · How do we choose the response speed and damping?")
+    st.write("The engineer chooses the desired closed-loop natural frequency ωₙ and damping ratio ζ. "
+             "These settings specify how quickly tracking errors should decay and how much oscillation is acceptable. "
+             "Both controllers use ωₙ = 4 rad/s and ζ = 1. They are adjustable in the motion configuration.")
+    st.latex(r"\ddot e+2\zeta\omega_n\dot e+\omega_n^2e=0\quad\Rightarrow\quad\ddot e+8\dot e+16e=0")
+    st.markdown("**Example design choice** · For a step from rest, critical damping (ζ = 1) avoids overshoot "
+                "in the ideal second-order model. To settle within 2% in about 1.5 s, solve for the desired frequency.")
+    st.latex(r"(1+\omega_n t_s)e^{-\omega_n t_s}=0.02,\qquad \omega_n\approx 5.83/1.5=3.89\ {\rm rad/s}")
+    st.write("Rounding to 4 rad/s gives an ideal settling time of about 1.46 s. This illustrates one way to "
+             "choose the setting. Actual travel time also depends on the planned path, joint coupling and torque limits.")
+    st.markdown("**Practical tuning** · Doubling ωₙ quadruples the proportional acceleration gain. Check the resulting "
+                "torque against ±10 N·m, then test overshoot, tracking error, settling and sensitivity to payload changes "
+                "at the 10 ms sample period. Reduce the frequency or adjust damping if the response is unacceptable.")
+
+    st.markdown("#### 3 · Is computed torque also PD control?")
+    st.write("Yes. Both use position error e and velocity error ė. Independent PD converts those errors into "
+             "motor torque. In computed torque, the proportional gain Kₐ and derivative gain Kᵥ produce an "
+             "acceleration correction. Inverse dynamics converts the corrected acceleration into motor torque.")
+    st.latex(r"\tau_{\rm PD}=\underbrace{K_Pe+K_D\dot e}_{\text{torque correction}}")
+    st.latex(r"\tau_{\rm CT}=\hat M(q)\left(\ddot q_r+\underbrace{K_a e+K_v\dot e}_{\text{acceleration correction}}\right)+\hat c(q,\dot q)+\hat F\dot q")
+    st.markdown("""
+| Design choice | Independent PD | Computed torque |
+|---|---|---|
+| Proportional gain | 16J in N·m/rad | 16I in 1/s² |
+| Derivative gain | 8J − F̂ in N·m·s/rad | 8I in 1/s |
+| Inertia | Fixed diagonal approximation J | Full inertia matrix at the current pose |
+| Friction | Included in the derivative gain | Compensated at each sample |
+| Planned acceleration | Unused | Added as feedforward |
+""")
+    st.write("J contains the two nominal joint inertias at the initial pose. I is the identity matrix. "
+             "For a fixed target, reference velocity and acceleration are zero. Replace M̂ by J, neglect ĉ "
+             "and use the fact that joint velocity equals the negative velocity error. Computed torque then reduces to")
+    st.latex(r"\tau=J(16e+8\dot e)-\hat F\dot e=16Je+(8J-\hat F)\dot e")
+    st.write("These are exactly the independent PD gains used here. During a move, the full computed torque "
+             "controller also accounts for changing inertia, joint coupling and planned acceleration.")
+
+
+
+
 def motion_section():
     st.markdown("#### Closed-loop control of the two-joint arm")
     st.write("The PLC selects a zone. The motion planner turns that destination into a sequence of joint angles, "
              "velocities and accelerations. Every 10 ms during travel, the controller compares the plan with the "
              "current joint state and calculates a torque for each motor.")
-    st.image(str(Path(__file__).with_name("motion_loop.svg")), width="stretch",
-             alt="The controller sends limited torques to the nonlinear arm model. Joint angles and speeds feed back into the controller.")
+    with st.columns([1, 6, 1], gap=None)[1]:
+        st.image(str(Path(__file__).with_name("motion_loop.svg")), width="stretch",
+                 alt="The controller sends limited torques to the nonlinear arm model. Joint angles and speeds feed back into the controller.")
     st.caption("Figure 1. The feedback loop runs at 100 Hz during a move. The controller subtracts the measured "
                "angles and speeds from their references. Only computed torque uses the planned acceleration.")
+    with st.expander("Model assumptions, tuning and the PD feedback in both controllers", expanded=False):
+        design_notes()
     left, right = st.columns(2, gap="large")
     with left:
         st.markdown("**Controller · What torque should we apply?**")
