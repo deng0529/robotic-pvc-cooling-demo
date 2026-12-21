@@ -3,6 +3,7 @@ from pathlib import Path
 import streamlit as st
 
 from cycle import ARMS, MODES, simulate
+from ui.motion_section import motion_section
 
 TITLE = "Robotic PVC Cooling with Model Predictive Control"
 UI = Path(__file__).resolve().parent / "ui"
@@ -136,48 +137,7 @@ with demo:
 with theory:
     st.caption("Arm and permission checks every 10 ms · PLC scan every 50 ms · Temperature samples every 1 s · Fan decisions every 10 s")
     with st.expander("Robot and Motion Control"):
-        st.markdown("#### Two-joint arm · nonlinear model")
-        st.write("The PLC selects a nozzle destination. The motion planner converts it into reference joint angles, "
-                 "speeds and accelerations. The motion controller uses joint feedback to calculate two motor torques.")
-        st.markdown("**Plant input** · Shoulder and elbow torques in N·m. Each is limited to ±10 N·m.  \n"
-                    "**State** · Two joint angles q in radians and their angular speeds in rad/s.  \n"
-                    "**Outputs** · Joint angles and the nozzle coordinates p in metres. The controller also uses the model's joint speeds.")
-        st.latex(r"x=[q^\top,\dot q^\top]^\top,\qquad M(q)\ddot q+c(q,\dot q)+F\dot q=\tau")
-        st.latex(r"M=\begin{bmatrix}a+2b\cos q_2&d+b\cos q_2\\d+b\cos q_2&d\end{bmatrix},\quad c=b\sin q_2\begin{bmatrix}-2\dot q_1\dot q_2-\dot q_2^2\\\dot q_1^2\end{bmatrix}")
-        st.write("M describes inertia and coupling between joints. The constants a, b and d come from link masses, "
-                 "lengths and inertias. The vector c describes velocity effects and F is viscous friction. "
-                 "The arm moves horizontally at a fixed height.")
-        st.latex(r"p=0.50\,v(q_1)+0.40\,v(q_1+q_2),\qquad v(\theta)=[\cos\theta,\sin\theta]^\top")
-        st.markdown("#### What happens every 10 ms")
-        st.write("During travel the controller samples the state, computes torque and holds it for 0.01 s. "
-                 "The plant advances with fourth-order Runge–Kutta (RK4). Both controllers use this nonlinear plant.")
-        st.latex(r"x_{k+1}=\mathrm{RK4}_{0.01}(f,x_k,\mathrm{clip}(\tau_k,-10,10))")
-        st.markdown("#### Local model for both controllers")
-        st.write("Linearisation lets us study small tracking errors around a stationary pose. "
-                 "Discretisation describes what changes between two samples when torque is held constant. "
-                 "The equations below describe local behaviour near a fixed target, before torque saturation.")
-        st.latex(r"M_*=M(q_*),\quad \delta\dot x=A\delta x+B\delta\tau,\quad \delta y=[I\;\;0]\delta x")
-        st.latex(r"A=\begin{bmatrix}0&I\\0&-M_*^{-1}F\end{bmatrix},\quad B=\begin{bmatrix}0\\M_*^{-1}\end{bmatrix}")
-        st.write("At rest, the velocity coupling has zero first derivative. The output y is the pair of encoder angles. "
-                 "A zero-order hold gives these sampled plant matrices for either controller.")
-        st.latex(r"A_d=e^{0.01A},\quad B_d=\int_0^{0.01} e^{As}B\,ds,\quad \delta x_{k+1}=A_d\delta x_k+B_d\delta\tau_k")
-        st.markdown("#### Independent PD")
-        st.write("Each motor responds to its own position and speed errors. The diagonal gains use the diagonal "
-                 "inertia J at the initial pose (45°, −60°). Mechanical coupling still acts through the plant.")
-        st.latex(r"e=q_r-q,\quad \dot e=\dot q_r-\dot q,\quad \tau=K_Pe+K_D\dot e,\quad K_P=16J,\quad K_D=8J-F")
-        st.markdown("**Local continuous and sampled models** · With a fixed reference, an increase in angle or speed reduces torque.")
-        st.latex(r"L_{\rm PD}=[-K_P\;\;-K_D],\qquad \delta\dot x=(A+BL_{\rm PD})\delta x")
-        st.latex(r"\delta x_{k+1}=(A_d+B_dL_{\rm PD})\delta x_k")
-        st.markdown("#### Computed torque")
-        st.write("This controller uses the planned acceleration and estimates the torque needed to overcome "
-                 "inertia, coupling and friction. Hats denote the controller's model.")
-        st.latex(r"\tau=\hat M(q)(\ddot q_r+16e+8\dot e)+\hat c(q,\dot q)+\hat F\dot q")
-        st.markdown("**Local continuous and sampled models** · For a fixed target, the friction compensation appears in the speed feedback.")
-        st.latex(r"L_{\rm CT}=[-16\hat M_*\;\;\hat F-8\hat M_*],\qquad \delta\dot x=(A+BL_{\rm CT})\delta x")
-        st.latex(r"\delta x_{k+1}=(A_d+B_dL_{\rm CT})\delta x_k")
-        st.write("With a perfect model and continuous feedback, each joint ideally follows the error equation below. "
-                 "The 10 ms hold and torque limits can change that response during motion.")
-        st.latex(r"\ddot e+8\dot e+16e=0")
+        motion_section()
 
     with st.expander("Thermal Model"):
         st.markdown("#### Two coupled PVC zones")

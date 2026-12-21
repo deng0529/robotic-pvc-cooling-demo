@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="284" viewBox="0 0 1200 284" role="img" aria-labelledby="title description">
+<title id="title">Closed-loop joint control</title>
+<desc id="description">The controller compares a planned trajectory with joint feedback, then applies limited torque to the nonlinear robot. Joint angles and speeds return to the controller.</desc>
+<defs>
+  <marker id="arrow" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto"><path d="M0 0L10 4.5L0 9Z" fill="#152d40"/></marker>
+  <style>
+    text{text-anchor:middle;font:18px Arial,sans-serif;fill:#152d40}
+    .head{font:bold 26px Georgia,serif}
+    .math{font:italic 23px 'Times New Roman',serif}
+    .label{font:bold 17px Arial,sans-serif}
+    .line{stroke:#152d40;stroke-width:2;fill:none;marker-end:url(#arrow)}
+  </style>
+</defs>
+<rect width="1200" height="284" fill="white"/>
+<g stroke="#152d40" stroke-width="2">
+  <rect x="176" y="28" width="326" height="152" fill="#f0f6fa"/>
+  <rect x="701" y="28" width="323" height="152" fill="#eff8f5"/>
+</g>
+<text class="head" x="339" y="64">Controller</text>
+<text x="339" y="94">Nominal robot model</text>
+<path stroke="#92a9b8" d="M198 109H480M723 109H1002"/>
+<text x="339" y="136">Independent PD or</text>
+<text x="339" y="160">computed torque</text>
+<text class="head" x="862" y="64">Plant model</text>
+<text x="862" y="94">Nonlinear two-joint arm</text>
+<text x="862" y="136">Integrate joint dynamics</text>
+<text x="862" y="160">with RK4 over 10 ms</text>
+<path class="line" d="M10 109H175"/>
+<text x="88" y="64" class="label">Planned motion</text>
+<text x="88" y="93" class="math">qᵣ, q̇ᵣ, q̈ᵣ</text>
+<path class="line" d="M502 109H700"/>
+<text class="label" x="601" y="64">Applied torque</text>
+<text class="math" x="601" y="93">τ₁, τ₂</text>
+<text x="601" y="137">±10 N·m per joint</text>
+<text x="601" y="161">Held for 10 ms</text>
+<path class="line" d="M1024 109H1190"/>
+<text x="1104" y="64" class="label">Joint state</text>
+<text x="1104" y="93" class="math">q, q̇</text>
+<circle cx="1100" cy="109" r="4.5" fill="#152d40"/>
+<path class="line" d="M1100 109V246H339V181"/>
+<text x="718" y="231" class="label">Feedback · Joint angles and angular velocities</text>
+</svg>
