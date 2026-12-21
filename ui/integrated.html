@@ -1,0 +1,12 @@
+<style>
+#cell{margin:0;background:#102335;color:#e7f3ff;font:14px system-ui;border-radius:12px;overflow:hidden}
+footer{padding:10px 14px;line-height:1.75}
+#reset{float:right;border:0;border-radius:6px;padding:7px 12px;background:#d7e9f4;color:#102335;cursor:pointer}
+#live{color:#70f5df;font-weight:600}
+#readings{display:flex;justify-content:space-evenly;gap:6px;flex-wrap:wrap;background:#0a192b;padding:10px 4px}
+#readings span{display:flex;align-items:center;gap:10px;font-weight:600}
+#readings strong{font:700 clamp(21px,2vw,32px) system-ui;font-variant-numeric:tabular-nums;color:#70f5df}
+canvas{display:block}
+</style>
+<div id="cell"><div id="readings"><span>Zone 1 · S3 <strong id="zone1"></strong></span><span>Zone 2 · S4 <strong id="zone2"></strong></span></div><div id="view"></div><footer><button id="play">Replay</button> <input type="range" id="seek" aria-label="Cycle playback" min="0" value="0" style="width:52%;vertical-align:middle"><button id="reset">Reset camera</button><div id="live"></div><div id="enc"></div><div id="temp"></div></footer></div>
+
