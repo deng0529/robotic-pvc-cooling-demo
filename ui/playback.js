@@ -6,8 +6,13 @@ export default function replay({parentElement, data}) {
   seek.max = last
   button.disabled = seek.disabled = !last
   let index = 0, timer, start, cleanup
+  const stages = parentElement.querySelectorAll('[data-state]')
   function paint() {
     const frame = frames[index]
+    for (const stage of stages) {
+      if (stage.dataset.state === frame.state.split(' ')[0]) stage.setAttribute('aria-current', 'step')
+      else stage.removeAttribute('aria-current')
+    }
     seek.value = index
     seek.setAttribute("aria-valuetext", frame.time + " seconds, " + frame.state)
     cleanup = hx({parentElement, data: {...data, ...frame, path: paths[frame.key]}})

@@ -7,6 +7,28 @@ footer{padding:10px 14px;line-height:1.75}
 #readings span{display:flex;align-items:center;gap:10px;font-weight:600}
 #readings strong{font:700 clamp(21px,2vw,32px) system-ui;font-variant-numeric:tabular-nums;color:#70f5df}
 canvas{display:block}
-</style>
-<div id="cell"><div id="readings"><span>Zone 1 · S3 <strong id="zone1"></strong></span><span>Zone 2 · S4 <strong id="zone2"></strong></span></div><div id="view"></div><footer><button id="play">Replay</button> <input type="range" id="seek" aria-label="Cycle playback" min="0" value="0" style="width:52%;vertical-align:middle"><button id="reset">Reset camera</button><div id="live"></div><div id="enc"></div><div id="temp"></div></footer></div>
+#layout{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:16px;align-items:start}
+#sequence{font:16px/1.4 system-ui;color:#153449;border:1px solid #d4e1e6;border-radius:12px;padding:16px}
+#sequence h3{margin:0 0 6px;font-size:21px}
+#sequence p{margin:0 0 10px;font-size:14px}
+#sequence div{padding:9px 12px;border-left:3px solid #dbe5e9;margin:5px 0;font-size:14px}
+#sequence b{display:block;font-size:16px}
+#sequence [aria-current=step]{background:#e1f5ef;color:#065748;border-color:#087866}
+#sequence [aria-current=step] b::after{content:" · Current";font-size:13px}
+#sequence [data-state=FAULT][aria-current=step]{background:#ffebea;color:#922622;border-color:#ac2727}
+#play{padding:6px 12px;border:0;border-radius:6px;cursor:pointer}
+#seek{vertical-align:middle;accent-color:#70f5df}
+@media(max-width:850px){#layout{grid-template-columns:1fr}}
+</style><div id="layout">
+<div id="cell"><div id="readings"><span>Zone 1 · S3 <strong id="zone1"></strong></span><span>Zone 2 · S4 <strong id="zone2"></strong></span></div><div id="view"></div><footer><button id="play">Replay</button> <input type="range" id="seek" aria-label="Cycle playback" min="0" value="0" style="width:52%;vertical-align:middle"><button id="reset" title="Restore the starting camera angle and zoom">Restore view</button><div id="live"></div><div id="enc"></div><div id="temp"></div></footer></div>
 
+<aside id="sequence" aria-label="PLC sequence">
+<h3>PLC sequence</h3>
+<p>The PLC checks feedback every 50 ms and tells the industrial computer when to move or cool.</p>
+<div data-state="WAIT"><b>1 · Check readiness</b>Confirm the part, fixture and communications are ready.</div>
+<div data-state="POSITION"><b>2 · Position the nozzle</b>Keep the fan off. Confirm the nozzle has settled within 1 mm.</div>
+<div data-state="COOL"><b>3 · Permit cooling</b>The selected controller adjusts fan speed until the active zone reaches 35 °C.</div>
+<div data-state="VERIFY"><b>4 · Check both zones</b>Return to step 2 for the hotter zone if needed. Otherwise wait for the gap to close.</div>
+<div data-state="COMPLETE"><b>5 · Complete</b>Both zones are at or below 35 °C and within 3 °C of each other.</div>
+<div data-state="FAULT"><b>Fault at any stage</b>Stop airflow on a fault or after 1,800 s.</div>
+</aside></div>
