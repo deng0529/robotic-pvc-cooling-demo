@@ -1,26 +1,65 @@
 # Robotic PVC Cooling with Model Predictive Control
 
-A headless Streamlit simulation of a two-joint arm, a virtual PLC and two thermally coupled PVC zones. No hardware or external files are required. Use Python 3.12 (tested with 3.12.12) and a WebGL 2 browser for the 3D replay.
+Compare six combinations of robot motion and fan control in a simulated two-zone cooling cell. A virtual PLC supervises the sequence, a two-joint arm positions the nozzle, and the selected cooling controller requests fan speed.
 
-## Local launch
+![Supervisory and drive connections in the proposed cooling cell](ui/figures/architecture.png)
 
-From this directory in PowerShell, create the environment once.
+## Try a cycle
 
-    py -3.12 -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Open **Run the Demo** and select **Run Cycle**. Replay the nozzle movement, then change one controller and run again. The last six results stay in your browser session. **Reset** restores the starting pose and defaults while keeping the comparison.
 
-Start the app and visit http://localhost:8502. Change 8502 to 8501 if available.
+| Setting | Choices or value |
+| --- | --- |
+| Motion | Independent PD (default), Computed Torque |
+| Cooling | Fixed Linear MPC (default), Successive-Linearisation MPC, Thermostat |
+| Initial conditions | 65 °C and 70 °C in 22 °C air |
+| Completion | Both zones at or below 35 °C with a gap no greater than 3 °C |
+| Timeout | 1,800 simulated seconds |
 
-    .\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1 --server.port 8502
+The simulation advances motion every 10 ms, scans the PLC every 50 ms, updates temperatures every second and evaluates cooling every 10 seconds. The browser plays recorded frames independently. Fan energy integrates a 200 W cubic speed law and excludes the robot and electronics.
+
+The plant and controller use matching nominal robot parameters. The thermal predictor uses a frozen fit from synthetic data. The network diagram describes proposed hardware. No physical drives, OPC UA server or EtherCAT devices are connected.
+
+## Local development
+
+Use Python 3.12 and a WebGL 2 browser. No external data, accounts or secrets are required.
+
+~~~sh
+git clone https://github.com/deng0529/robotic-pvc-cooling-demo.git
+cd robotic-pvc-cooling-demo
+python -m venv .venv
+~~~
+
+Activate with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` on Linux or macOS. Then run
+
+~~~sh
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python -m streamlit run app.py --server.port 8502
+~~~
+
+Open [localhost:8502](http://localhost:8502). The tests cover all six controller pairs, cooling permissions, timeout, session isolation and reset.
+
+## Project structure
+
+~~~text
+app.py                 Streamlit entry point and three tabs
+.streamlit/            Headless server settings and theme
+configs/               Robot dimensions and controller settings
+models/                Nonlinear robot and two-zone thermal plants
+control/               Motion, thermal MPC, PLC and IPC logic
+simulation/            Scheduler, cell geometry, motion and replay recording
+ui/                    Overview, cycle controls and model explanations
+  figures/             Architecture, geometry and feedback diagram
+  viewer/              Local WebGL component, playback and Three.js notice
+tests/                 Simulation and Streamlit regression tests
+requirements.txt       Runtime dependencies
+~~~
+
+The UI calls `simulation.cycle.simulate` for each run. Each call builds a fresh cell and returns a summary plus playback frames. The simulation and control modules run without Streamlit.
 
 ## Streamlit Community Cloud
 
-After review, push the demo repository alone to GitHub as robotic-pvc-cooling-demo. Create a Community Cloud app from your-account/robotic-pvc-cooling-demo, branch main, file app.py. Select Python 3.12 in advanced settings. No secrets are needed.
+Choose repository **deng0529/robotic-pvc-cooling-demo**, branch **main**, main file **app.py** and Python **3.12** in advanced settings. The root requirements file supplies the runtime packages.
 
-## Comparing runs
-
-Open Run the Demo and select Run Cycle. All combinations start at 65 and 70 °C in 22 °C air, visiting Zone 1 first. The simulator uses a 10 ms motion clock, 50 ms PLC scans, one-second thermal updates and ten-second control intervals. Batch mode solves MPC synchronously. The fitted model parameters are frozen in cycle.py. Playback speed only changes how quickly recorded states are shown. Fan energy is a simulation estimate based on a 200 W cubic fan law.
-
-The last six results belong to one Streamlit session. Refreshing the browser can clear them. Incomplete runs include the PLC reason and measurements at shutdown.
-
-The bundled 3D viewer uses Three.js under the MIT license (ui/THREE-LICENSE.txt).
+The bundled viewer includes Three.js under the [MIT license](ui/viewer/THREE-LICENSE.txt).

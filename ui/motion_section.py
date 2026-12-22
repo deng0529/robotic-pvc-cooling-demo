@@ -1,9 +1,9 @@
 """The robot model and its sampled control loop, for the Models & Control tab."""
-from pathlib import Path
 
 import streamlit as st
 
 from control.motion import Task
+from ui import FIGURES
 
 
 def design_notes():
@@ -71,7 +71,7 @@ def motion_section():
              "velocities and accelerations. Every 10 ms during travel, the controller compares the plan with the "
              "current joint state and calculates a torque for each motor.")
     with st.columns([1, 6, 1], gap=None)[1]:
-        st.image(str(Path(__file__).with_name("motion_loop.svg")), width="stretch",
+        st.image(str(FIGURES / "motion_loop.svg"), width="stretch",
                  alt="The controller sends limited torques to the nonlinear arm model. Joint angles and speeds feed back into the controller.")
     st.caption("Figure 1. The feedback loop runs at 100 Hz during a move. The controller subtracts the measured "
                "angles and speeds from their references. Only computed torque uses the planned acceleration.")
